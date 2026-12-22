@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bookmark, Menu, Search, User, X } from 'lucide-react';
-import type { PageId } from '../types/tmdb';
+import { Bookmark, LogIn, Menu, Search, User, X } from 'lucide-react';
+import type { AuthUser, PageId, UserProfile } from '../types/tmdb';
 
 interface NavigationProps {
   activePage: PageId;
   onNavigate: (page: PageId) => void;
   watchlistCount: number;
+  user: AuthUser | null;
+  activeProfile: UserProfile | null;
+  onOpenAuth: (mode?: 'login' | 'register') => void;
 }
 
 const CENTER_LINKS: Array<{ id: PageId; label: string }> = [
@@ -17,7 +20,14 @@ const CENTER_LINKS: Array<{ id: PageId; label: string }> = [
   { id: 'collections', label: 'Collections' },
 ];
 
-export function Navigation({ activePage, onNavigate, watchlistCount }: NavigationProps) {
+export function Navigation({
+  activePage,
+  onNavigate,
+  watchlistCount,
+  user,
+  activeProfile,
+  onOpenAuth,
+}: NavigationProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -134,7 +144,7 @@ export function Navigation({ activePage, onNavigate, watchlistCount }: Navigatio
             <button
               type="button"
               onClick={() => handleSelect('profile')}
-              aria-label="Profile"
+              aria-label={activeProfile ? `Profile (${activeProfile.name})` : 'Profile'}
               aria-current={activePage === 'profile' ? 'page' : undefined}
               className={`hidden h-9 items-center gap-2 whitespace-nowrap px-2.5 text-[13px] transition-colors sm:flex ${
                 activePage === 'profile'
@@ -143,8 +153,22 @@ export function Navigation({ activePage, onNavigate, watchlistCount }: Navigatio
               }`}
             >
               <User className="h-[17px] w-[17px]" strokeWidth={1.6} />
-              <span className="hidden xl:inline">Profile</span>
+              <span className="hidden xl:inline">
+                {activeProfile ? activeProfile.name : 'Profile'}
+              </span>
             </button>
+
+            {!user && (
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                aria-label="Sign in"
+                className="hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#C5A36A]/45 px-3 text-[11px] uppercase tracking-[0.12em] text-[#C5A36A] transition-colors hover:border-[#C5A36A] hover:bg-[#C5A36A] hover:text-[#090A0D] sm:flex"
+              >
+                <LogIn className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>Sign In</span>
+              </button>
+            )}
 
             {/* Mobile menu toggle */}
             <button
@@ -224,9 +248,22 @@ export function Navigation({ activePage, onNavigate, watchlistCount }: Navigatio
                     }`}
                   >
                     <User className="h-4 w-4" strokeWidth={1.6} />
-                    <span>Profile</span>
+                    <span>{activeProfile ? activeProfile.name : 'Profile'}</span>
                   </button>
                 </div>
+                {!user && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onOpenAuth('login');
+                    }}
+                    className="flex w-full items-center justify-center gap-2 border border-[#C5A36A]/55 py-3 text-[12px] uppercase tracking-[0.14em] text-[#C5A36A] transition-colors hover:bg-[#C5A36A] hover:text-[#090A0D]"
+                  >
+                    <LogIn className="h-4 w-4" strokeWidth={1.6} />
+                    <span>Sign In / Create Account</span>
+                  </button>
+                )}
                 <p className="text-xs tracking-[0.04em] text-[#A1A2A6]">
                   Discover Cinema. Find Your Stream.
                 </p>

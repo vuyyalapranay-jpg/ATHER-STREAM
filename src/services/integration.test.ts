@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { aetherApi, buildApiUrl } from './api';
+import { buildUrlHash, parseUrlHash } from './urlState';
+
+test('buildApiUrl formats query params cleanly and omits undefined values', () => {
+  const url = buildApiUrl('/api/v1/movies/discover', {
+    page: 2,
+    genre: '18,53',
+    sort: undefined,
+    region: 'US',
+  });
+  assert.equal(url, '/api/v1/movies/discover?page=2&genre=18%2C53&region=US');
+});
+
+test('aetherApi maps catalog, detail, and auth endpoints to /api/v1/* with credentials: include', async () => {
+  const calls: Array<{ url: string; method: string; credentials?: RequestCredentials; body?: string }> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({
+      url: String(input),
+      method: init?.method ?? 'GET',
+      credentials: init?.credentials,
+      body: typeof init?.body === 'string' ? init.body : undefined,
+    });
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        authenticated: false,
+        user: null,
+        activeProfileId: null,
+        profiles: [],
+        items: [],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    aetherApi.clearCache();
+    await aetherApi.health();
+    await aetherApi.getMovieDetail(693134, 'US', 'en-US');
+    await aetherApi.getTvDetail(100088, 'GB', 'en-GB');
+    await aetherApi.getMovies({
+      category: 'discover',
+      genre: '18,9648',
+      region: 'US',
+      language: 'en-US',
+    });
+    await aetherApi.getMe();
+    await aetherApi.login({ email: 'a@b.com', password: 'password123' });
+    await aetherApi.updatePreferences({ region: 'JP', language: 'ja-JP' });
+    await aetherApi.removeFromWatchlist('movie:693134');
+
+    assert.equal(calls[0].url, '/api/v1/health');
+    assert.equal(calls[0].credentials, 'include');
+
+    assert.equal(calls[1].url, '/api/v1/movies/693134?region=US&language=en-US');
+    assert.equal(calls[2].url, '/api/v1/tv/100088?region=GB&language=en-GB');
+    assert.equal(
+      calls[3].url,
+      '/api/v1/movies/discover?page=1&genre=18%2C9648&region=US&language=en-US',
+    );
+    assert.equal(calls[4].url, '/api/v1/auth/me');
+    assert.equal(calls[5].url, '/api/v1/auth/login');
+    assert.equal(calls[5].method, 'POST');
+    assert.equal(calls[6].url, '/api/v1/preferences');
+    assert.equal(calls[6].method, 'PATCH');
+    assert.equal(calls[7].url, '/api/v1/watchlist/movie%3A693134');
+    assert.equal(calls[7].method, 'DELETE');
+    assert.ok(calls.every((c) => c.credentials === 'include'));
+  } finally {
+    globalThis.fetch = originalFetch;
+    aetherApi.clearCache();
+  }
+});
+
+test('parseUrlHash and buildUrlHash round-trip activePage and detailTarget safely', () => {
+  assert.deepEqual(parseUrlHash(''), { activePage: 'discover', detailTarget: null });
+  assert.deepEqual(parseUrlHash('#/movies'), { activePage: 'movies', detailTarget: null });
+  assert.deepEqual(parseUrlHash('#/collections?detail=tv:100088'), {
+    activePage: 'collections',
+    detailTarget: { mediaType: 'tv', id: 100088 },
+  });
+  assert.deepEqual(parseUrlHash('#/unknown?detail=invalid:abc'), {
+    activePage: 'discover',
+    detailTarget: null,
+  });
+
+  assert.equal(buildUrlHash('anime', null), '#/anime');
+  assert.equal(
+    buildUrlHash('search', { mediaType: 'movie', id: 693134 }),
+    '#/search?detail=movie:693134',
+  );
+});

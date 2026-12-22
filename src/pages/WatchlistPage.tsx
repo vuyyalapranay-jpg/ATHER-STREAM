@@ -48,8 +48,8 @@ export function WatchlistPage({
             Watchlist
           </h1>
           <p className="mt-3 max-w-lg text-[15px] leading-[1.65] text-[#A1A2A6]">
-            Saved movie and TV series references stored locally in this browser with distinct media
-            identifiers.
+            Saved movie and TV series references synced to your active profile or stored locally in
+            guest mode.
           </p>
         </div>
 

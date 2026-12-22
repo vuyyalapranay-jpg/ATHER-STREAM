@@ -55,10 +55,12 @@ function ProviderGroup({
   label,
   entries,
   imageConfig,
+  watchLink,
 }: {
   label: string;
   entries: WatchProviderEntry[];
   imageConfig?: TmdbImageConfig | null;
+  watchLink?: string | null;
 }) {
   if (entries.length === 0) return null;
   return (
@@ -69,11 +71,8 @@ function ProviderGroup({
       <div className="flex flex-wrap gap-2.5">
         {entries.map((entry) => {
           const logoUrl = buildProviderLogoUrl(entry.logoPath, imageConfig);
-          return (
-            <div
-              key={`${label}-${entry.providerId}`}
-              className="flex items-center gap-2.5 rounded-[2px] border border-[#F2F0EA]/12 bg-[#191B21] px-3 py-2"
-            >
+          const content = (
+            <>
               {logoUrl && (
                 <img
                   src={logoUrl}
@@ -83,6 +82,36 @@ function ProviderGroup({
                 />
               )}
               <span className="text-[13px] text-[#F2F0EA]">{entry.providerName}</span>
+              {watchLink && (
+                <ExternalLink
+                  className="h-3 w-3 text-[#A1A2A6] transition-colors group-hover:text-[#C5A36A]"
+                  strokeWidth={1.6}
+                />
+              )}
+            </>
+          );
+
+          if (watchLink) {
+            return (
+              <a
+                key={`${label}-${entry.providerId}`}
+                href={watchLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`View ${entry.providerName} availability on TMDB`}
+                className="group flex items-center gap-2.5 rounded-[2px] border border-[#F2F0EA]/12 bg-[#191B21] px-3 py-2 transition-colors hover:border-[#C5A36A]/65 hover:bg-[#20232A]"
+              >
+                {content}
+              </a>
+            );
+          }
+
+          return (
+            <div
+              key={`${label}-${entry.providerId}`}
+              className="flex items-center gap-2.5 rounded-[2px] border border-[#F2F0EA]/12 bg-[#191B21] px-3 py-2"
+            >
+              {content}
             </div>
           );
         })}
@@ -192,14 +221,42 @@ function WatchAvailabilityView({
 
       {providers ? (
         <div className="space-y-5 border border-[#F2F0EA]/10 bg-[#0D0F14] p-5">
-          <ProviderGroup label="Stream (Subscription)" entries={providers.flatrate} imageConfig={imageConfig} />
-          <ProviderGroup label="Free" entries={providers.free} imageConfig={imageConfig} />
-          <ProviderGroup label="Free With Ads" entries={providers.ads} imageConfig={imageConfig} />
-          <ProviderGroup label="Rent" entries={providers.rent} imageConfig={imageConfig} />
-          <ProviderGroup label="Buy" entries={providers.buy} imageConfig={imageConfig} />
+          <ProviderGroup
+            label="Stream (Subscription)"
+            entries={providers.flatrate}
+            imageConfig={imageConfig}
+            watchLink={providers.link}
+          />
+          <ProviderGroup
+            label="Free"
+            entries={providers.free}
+            imageConfig={imageConfig}
+            watchLink={providers.link}
+          />
+          <ProviderGroup
+            label="Free With Ads"
+            entries={providers.ads}
+            imageConfig={imageConfig}
+            watchLink={providers.link}
+          />
+          <ProviderGroup
+            label="Rent"
+            entries={providers.rent}
+            imageConfig={imageConfig}
+            watchLink={providers.link}
+          />
+          <ProviderGroup
+            label="Buy"
+            entries={providers.buy}
+            imageConfig={imageConfig}
+            watchLink={providers.link}
+          />
 
-          {providers.link && (
-            <div className="border-t border-[#F2F0EA]/10 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F2F0EA]/10 pt-4">
+            <span className="text-[11px] text-[#A1A2A6]">
+              Attribution: Listings by JustWatch via TMDB
+            </span>
+            {providers.link && (
               <a
                 href={providers.link}
                 target="_blank"
@@ -209,8 +266,8 @@ function WatchAvailabilityView({
                 <span>View full regional listings on TMDB</span>
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.6} />
               </a>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       ) : (
         <div className="border border-[#F2F0EA]/10 bg-[#191B21]/40 px-5 py-8 text-center text-[13px] text-[#A1A2A6]">

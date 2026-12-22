@@ -56,7 +56,7 @@ export function CollectionsPage({
           res = await aetherApi.getTv({
             category: 'discover',
             page: targetPage,
-            genre: program.query.genreIds?.[0],
+            genre: program.query.genreIds?.length ? program.query.genreIds.join(',') : undefined,
             originalLanguage: program.query.originalLanguage,
             sort: program.query.sortBy,
             minVoteCount: program.query.minVoteCount,
@@ -66,7 +66,7 @@ export function CollectionsPage({
           res = await aetherApi.getMovies({
             category: 'discover',
             page: targetPage,
-            genre: program.query.genreIds?.[0],
+            genre: program.query.genreIds?.length ? program.query.genreIds.join(',') : undefined,
             originalLanguage: program.query.originalLanguage,
             sort: program.query.sortBy,
             minVoteCount: program.query.minVoteCount,

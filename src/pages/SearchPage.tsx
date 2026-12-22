@@ -50,6 +50,7 @@ export function SearchPage({
   const [debouncedQuery, setDebouncedQuery] = useState(query.trim());
   const [response, setResponse] = useState<SearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<ApiErrorPayload | null>(null);
   const [retryToken, setRetryToken] = useState(0);
 
@@ -96,6 +97,42 @@ export function SearchPage({
 
     return () => controller.abort();
   }, [debouncedQuery, scope, languageCode, retryToken, onRecordRecent]);
+
+  const handleLoadMore = async () => {
+    if (!response || loadingMore || response.page >= response.totalPages) return;
+    setLoadingMore(true);
+    try {
+      const next = await aetherApi.search({
+        query: debouncedQuery,
+        scope,
+        page: response.page + 1,
+        language: languageCode,
+      });
+      setResponse((prev) => {
+        if (!prev) return next;
+        const movieKeys = new Set(prev.movies.map((m) => m.key));
+        const tvKeys = new Set(prev.tv.map((t) => t.key));
+        const personIds = new Set(prev.people.map((p) => p.id));
+        return {
+          ...next,
+          movies: [...prev.movies, ...next.movies.filter((m) => !movieKeys.has(m.key))],
+          tv: [...prev.tv, ...next.tv.filter((t) => !tvKeys.has(t.key))],
+          people: [...prev.people, ...next.people.filter((p) => !personIds.has(p.id))],
+        };
+      });
+    } catch (err) {
+      if (err instanceof ApiClientError) setError(err.payload);
+      else {
+        setError({
+          code: 'NETWORK_ERROR',
+          status: 0,
+          message: 'Failed to load more search results.',
+        });
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const hasAnyResults =
     response &&
@@ -236,6 +273,21 @@ export function SearchPage({
                 ))}
               </div>
             </section>
+          )}
+
+          {response.page < response.totalPages && (
+            <div className="flex justify-center pt-4">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void handleLoadMore()}
+                className="h-11 rounded-[2px] border border-[#F2F0EA]/20 px-8 text-[12px] uppercase tracking-[0.12em] text-[#F2F0EA] transition-colors hover:border-[#C5A36A] hover:text-[#C5A36A] disabled:opacity-50"
+              >
+                {loadingMore
+                  ? 'Loading…'
+                  : `Load More (Page ${response.page + 1} of ${response.totalPages})`}
+              </button>
+            </div>
           )}
         </div>
       ) : (

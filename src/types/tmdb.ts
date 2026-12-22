@@ -301,6 +301,48 @@ export interface WatchlistEntry {
   snapshot: CatalogCardItem;
 }
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  createdAt?: string;
+}
+
+export interface UserProfile {
+  id: string;
+  userId?: string;
+  name: string;
+  avatar?: string | null;
+  isKids: boolean;
+  region: string;
+  language: string;
+  includeAdult: boolean;
+  createdAt?: string;
+}
+
+export interface AuthSessionResponse {
+  authenticated: boolean;
+  user: AuthUser | null;
+  activeProfileId: string | null;
+  profiles: UserProfile[];
+}
+
+export interface RecentlyViewedEntry {
+  key: string;
+  id: number;
+  mediaType: MediaType;
+  viewedAt: string;
+  progressPercent?: number;
+  snapshot: CatalogCardItem;
+}
+
+export interface DetailTarget {
+  mediaType: MediaType;
+  id: number;
+  seed?: CatalogCardItem;
+}
+
 export interface CuratedProgramConfig {
   id: string;
   title: string;
