@@ -170,3 +170,115 @@ test('getWatchlist and getRecentlyViewed normalize StreamVerse mediaKey/mediaId 
     globalThis.fetch = originalFetch;
   }
 });
+
+test('clearWatchlist calls DELETE /api/v1/watchlist with credentials: include', async () => {
+  const calls: Array<{ url: string; method: string; credentials?: RequestCredentials }> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({
+      url: String(input),
+      method: init?.method ?? 'GET',
+      credentials: init?.credentials,
+    });
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const res = await aetherApi.clearWatchlist();
+    assert.equal(res.ok, true);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, '/api/v1/watchlist');
+    assert.equal(calls[0].method, 'DELETE');
+    assert.equal(calls[0].credentials, 'include');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('getConfig normalizes configured ?? tmdbConfigured', async () => {
+  const originalFetch = globalThis.fetch;
+  const imageConfig = {
+    baseUrl: 'http://image.tmdb.org/t/p/',
+    secureBaseUrl: 'https://image.tmdb.org/t/p/',
+    posterSizes: ['w500'],
+    backdropSizes: ['w1280'],
+    profileSizes: ['w185'],
+  };
+
+  let mode: 'tmdbConfiguredOnly' | 'configuredFalse' = 'tmdbConfiguredOnly';
+  globalThis.fetch = (async () => {
+    if (mode === 'tmdbConfiguredOnly') {
+      return new Response(JSON.stringify({ tmdbConfigured: true, imageConfig }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    return new Response(
+      JSON.stringify({ configured: false, tmdbConfigured: true, imageConfig }),
+      {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
+  }) as typeof fetch;
+
+  try {
+    aetherApi.clearCache();
+    const first = await aetherApi.getConfig();
+    assert.equal(first.configured, true);
+    assert.deepEqual(first.imageConfig, imageConfig);
+
+    aetherApi.clearCache();
+    mode = 'configuredFalse';
+    const second = await aetherApi.getConfig();
+    assert.equal(second.configured, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    aetherApi.clearCache();
+  }
+});
+
+test('GET requests with AbortSignal use TtlRequestCache and respect signal.aborted', async () => {
+  const originalFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = (async () => {
+    fetchCount += 1;
+    return new Response(
+      JSON.stringify({
+        query: 'dune',
+        scope: 'all',
+        page: 1,
+        totalPages: 1,
+        totalResults: 0,
+        movies: [],
+        tv: [],
+        people: [],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    aetherApi.clearCache();
+    const c1 = new AbortController();
+    await aetherApi.search({ query: 'dune', scope: 'all', language: 'en-US' }, c1.signal);
+    assert.equal(fetchCount, 1);
+
+    const c2 = new AbortController();
+    await aetherApi.search({ query: 'dune', scope: 'all', language: 'en-US' }, c2.signal);
+    assert.equal(fetchCount, 1);
+
+    const aborted = new AbortController();
+    aborted.abort();
+    await assert.rejects(
+      () => aetherApi.search({ query: 'dune', scope: 'all', language: 'en-US' }, aborted.signal),
+      (err: unknown) => err instanceof DOMException && err.name === 'AbortError',
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    aetherApi.clearCache();
+  }
+});

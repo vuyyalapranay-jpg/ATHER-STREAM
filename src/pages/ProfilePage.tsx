@@ -6,8 +6,11 @@ import {
   Globe2,
   Languages,
   LogOut,
+  Pencil,
   Plus,
   Server,
+  ShieldAlert,
+  Trash2,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -44,6 +47,12 @@ interface ProfilePageProps {
   onSignOut: () => Promise<void>;
   onSwitchProfile: (profileId: string) => Promise<void>;
   onCreateProfile: (input: { name: string; isKids: boolean }) => Promise<void>;
+  onUpdateProfile: (
+    profileId: string,
+    input: { name?: string; isKids?: boolean; includeAdult?: boolean },
+  ) => Promise<void>;
+  onDeleteProfile: (profileId: string) => Promise<void>;
+  onToggleIncludeAdult: (includeAdult: boolean) => Promise<void>;
 }
 
 export function ProfilePage({
@@ -67,11 +76,17 @@ export function ProfilePage({
   onSignOut,
   onSwitchProfile,
   onCreateProfile,
+  onUpdateProfile,
+  onDeleteProfile,
+  onToggleIncludeAdult,
 }: ProfilePageProps) {
   const configured = Boolean(health?.tmdbConfigured);
+  const activeProfile = profiles.find((p) => p.id === activeProfileId) ?? null;
   const [creatingProfile, setCreatingProfile] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
   const [newProfileKids, setNewProfileKids] = useState(false);
+  const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
+  const [editingProfileName, setEditingProfileName] = useState('');
   const [profileActionBusy, setProfileActionBusy] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -91,6 +106,56 @@ export function ProfilePage({
       setCreatingProfile(false);
     } catch (err) {
       setProfileError(err instanceof Error ? err.message : 'Unable to create profile.');
+    } finally {
+      setProfileActionBusy(false);
+    }
+  };
+
+  const handleRenameSubmit = async (event: FormEvent, profileId: string) => {
+    event.preventDefault();
+    const trimmed = editingProfileName.trim();
+    if (!trimmed) {
+      setProfileError('Enter a profile name.');
+      return;
+    }
+    setProfileActionBusy(true);
+    setProfileError(null);
+    try {
+      await onUpdateProfile(profileId, { name: trimmed });
+      setEditingProfileId(null);
+      setEditingProfileName('');
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : 'Unable to rename profile.');
+    } finally {
+      setProfileActionBusy(false);
+    }
+  };
+
+  const handleDelete = async (profileId: string) => {
+    if (profiles.length <= 1) return;
+    setProfileActionBusy(true);
+    setProfileError(null);
+    try {
+      await onDeleteProfile(profileId);
+      if (editingProfileId === profileId) {
+        setEditingProfileId(null);
+        setEditingProfileName('');
+      }
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : 'Unable to delete profile.');
+    } finally {
+      setProfileActionBusy(false);
+    }
+  };
+
+  const handleAdultToggle = async () => {
+    if (!activeProfile || activeProfile.isKids) return;
+    setProfileActionBusy(true);
+    setProfileError(null);
+    try {
+      await onToggleIncludeAdult(!activeProfile.includeAdult);
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : 'Unable to update adult content preference.');
     } finally {
       setProfileActionBusy(false);
     }
@@ -118,7 +183,36 @@ export function ProfilePage({
           <section className="border border-[#F2F0EA]/10 bg-[#111318] p-6 sm:p-8">
             {!user ? (
               <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+                {user && activeProfile && !activeProfile.isKids && (
+              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-3.5">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
+                  <div>
+                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
+                      Include mature-rated TMDB search and discovery results for{' '}
+                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(activeProfile.includeAdult)}
+                  disabled={profileActionBusy}
+                  onClick={() => void handleAdultToggle()}
+                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
+                    activeProfile.includeAdult
+                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
+                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
+                  }`}
+                >
+                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-start gap-3.5">
                   <Users className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
                   <div>
                     <h2 className="text-[15px] font-medium text-[#F2F0EA]">
@@ -150,7 +244,36 @@ export function ProfilePage({
             ) : (
               <div className="space-y-6">
                 <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
-                  <div className="flex items-start gap-3.5">
+                  {user && activeProfile && !activeProfile.isKids && (
+              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3.5">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
+                  <div>
+                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
+                      Include mature-rated TMDB search and discovery results for{' '}
+                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(activeProfile.includeAdult)}
+                  disabled={profileActionBusy}
+                  onClick={() => void handleAdultToggle()}
+                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
+                    activeProfile.includeAdult
+                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
+                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
+                  }`}
+                >
+                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-start gap-3.5">
                     <UserCheck
                       className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]"
                       strokeWidth={1.5}
@@ -227,41 +350,121 @@ export function ProfilePage({
                     </form>
                   )}
 
+                  {profileError && !creatingProfile && (
+                    <p className="mb-4 text-[12px] text-[#C5A36A]">{profileError}</p>
+                  )}
+
                   <div className="grid gap-3 sm:grid-cols-2">
                     {profiles.map((profile) => {
                       const isActive = profile.id === activeProfileId;
+                      const isEditing = editingProfileId === profile.id;
+                      const canDelete = profiles.length > 1;
                       return (
-                        <button
+                        <div
                           key={profile.id}
-                          type="button"
-                          disabled={isActive || profileActionBusy}
-                          onClick={() => void onSwitchProfile(profile.id)}
-                          className={`flex items-center justify-between rounded-[2px] border px-4 py-3.5 text-left transition-colors ${
+                          className={`rounded-[2px] border px-4 py-3.5 transition-colors ${
                             isActive
                               ? 'border-[#C5A36A] bg-[#191B21]'
                               : 'border-[#F2F0EA]/12 bg-[#090A0D] hover:border-[#F2F0EA]/30'
                           }`}
                         >
-                          <div>
-                            <p className="text-[14px] font-medium text-[#F2F0EA]">
-                              {profile.name}
-                            </p>
-                            <p className="mt-0.5 font-mono-meta text-[11px] text-[#A1A2A6]">
-                              {profile.region} · {profile.language}
-                              {profile.isKids ? ' · Kids' : ''}
-                            </p>
-                          </div>
-                          {isActive ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] text-[#C5A36A]">
-                              <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
-                              Active
-                            </span>
+                          {isEditing ? (
+                            <form
+                              onSubmit={(e) => void handleRenameSubmit(e, profile.id)}
+                              className="space-y-2.5"
+                            >
+                              <input
+                                type="text"
+                                value={editingProfileName}
+                                onChange={(e) => setEditingProfileName(e.target.value)}
+                                aria-label={`Rename ${profile.name}`}
+                                className="h-9 w-full rounded-[2px] border border-[#F2F0EA]/18 bg-[#111318] px-2.5 text-[13px] text-[#F2F0EA] focus:border-[#C5A36A] focus:outline-none"
+                                autoFocus
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="submit"
+                                  disabled={profileActionBusy}
+                                  className="h-7 rounded-[2px] bg-[#C5A36A] px-3 text-[10px] font-medium uppercase tracking-[0.12em] text-[#090A0D] transition-colors hover:bg-[#D4B680] disabled:opacity-50"
+                                >
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={profileActionBusy}
+                                  onClick={() => {
+                                    setEditingProfileId(null);
+                                    setEditingProfileName('');
+                                    setProfileError(null);
+                                  }}
+                                  className="h-7 rounded-[2px] border border-[#F2F0EA]/18 px-3 text-[10px] uppercase tracking-[0.12em] text-[#A1A2A6] transition-colors hover:text-[#F2F0EA]"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </form>
                           ) : (
-                            <span className="text-[10px] uppercase tracking-[0.16em] text-[#A1A2A6]">
-                              Switch
-                            </span>
+                            <div className="flex items-start justify-between gap-3">
+                              <button
+                                type="button"
+                                disabled={isActive || profileActionBusy}
+                                onClick={() => void onSwitchProfile(profile.id)}
+                                className="min-w-0 flex-1 text-left"
+                              >
+                                <p className="truncate text-[14px] font-medium text-[#F2F0EA]">
+                                  {profile.name}
+                                </p>
+                                <p className="mt-0.5 font-mono-meta text-[11px] text-[#A1A2A6]">
+                                  {profile.region} · {profile.language}
+                                  {profile.isKids ? ' · Kids' : ''}
+                                </p>
+                              </button>
+                              <div className="flex shrink-0 items-center gap-2">
+                                {isActive ? (
+                                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] text-[#C5A36A]">
+                                    <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                    Active
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={profileActionBusy}
+                                    onClick={() => void onSwitchProfile(profile.id)}
+                                    className="text-[10px] uppercase tracking-[0.16em] text-[#A1A2A6] transition-colors hover:text-[#C5A36A]"
+                                  >
+                                    Switch
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={profileActionBusy}
+                                  onClick={() => {
+                                    setEditingProfileId(profile.id);
+                                    setEditingProfileName(profile.name);
+                                    setProfileError(null);
+                                  }}
+                                  aria-label={`Rename ${profile.name}`}
+                                  title="Rename profile"
+                                  className="p-1 text-[#A1A2A6] transition-colors hover:text-[#F2F0EA] disabled:opacity-40"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                </button>
+                                {canDelete && (
+                                  <button
+                                    type="button"
+                                    disabled={profileActionBusy}
+                                    onClick={() => void handleDelete(profile.id)}
+                                    aria-label={`Delete ${profile.name}`}
+                                    title="Delete profile"
+                                    className="p-1 text-[#A1A2A6] transition-colors hover:text-[#E57373] disabled:opacity-40"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                           )}
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -273,7 +476,36 @@ export function ProfilePage({
           {/* Preferences & Server Status */}
           <section className="space-y-7 border border-[#F2F0EA]/10 bg-[#111318] p-6 sm:p-8">
             <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-start">
-              <div className="flex items-start gap-3.5">
+              {user && activeProfile && !activeProfile.isKids && (
+              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3.5">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
+                  <div>
+                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
+                      Include mature-rated TMDB search and discovery results for{' '}
+                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(activeProfile.includeAdult)}
+                  disabled={profileActionBusy}
+                  onClick={() => void handleAdultToggle()}
+                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
+                    activeProfile.includeAdult
+                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
+                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
+                  }`}
+                >
+                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-start gap-3.5">
                 <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
                 <div>
                   <h2 className="text-[15px] font-medium text-[#F2F0EA]">Streaming Region</h2>
@@ -297,7 +529,36 @@ export function ProfilePage({
             </div>
 
             <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-start">
-              <div className="flex items-start gap-3.5">
+              {user && activeProfile && !activeProfile.isKids && (
+              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3.5">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
+                  <div>
+                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
+                      Include mature-rated TMDB search and discovery results for{' '}
+                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(activeProfile.includeAdult)}
+                  disabled={profileActionBusy}
+                  onClick={() => void handleAdultToggle()}
+                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
+                    activeProfile.includeAdult
+                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
+                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
+                  }`}
+                >
+                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-start gap-3.5">
                 <Languages className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
                 <div>
                   <h2 className="text-[15px] font-medium text-[#F2F0EA]">Metadata Language</h2>
@@ -319,6 +580,35 @@ export function ProfilePage({
                 ))}
               </select>
             </div>
+
+            {user && activeProfile && !activeProfile.isKids && (
+              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3.5">
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
+                  <div>
+                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
+                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
+                      Include mature-rated TMDB search and discovery results for{' '}
+                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(activeProfile.includeAdult)}
+                  disabled={profileActionBusy}
+                  onClick={() => void handleAdultToggle()}
+                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
+                    activeProfile.includeAdult
+                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
+                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
+                  }`}
+                >
+                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
+                </button>
+              </div>
+            )}
 
             <div className="flex items-start gap-3.5">
               <Server className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />

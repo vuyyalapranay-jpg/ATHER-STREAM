@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Film, User } from 'lucide-react';
 import type { TmdbImageConfig } from '../types/tmdb';
 import { buildTmdbImageUrl } from '../services/tmdb/config';
@@ -23,6 +23,10 @@ export function MediaArtwork({
   fallbackTitle,
 }: MediaArtworkProps) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [path]);
 
   const size =
     variant === 'poster' ? 'w500' : variant === 'backdrop' ? 'w1280' : 'w185';

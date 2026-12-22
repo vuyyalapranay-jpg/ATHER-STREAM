@@ -238,9 +238,16 @@ export interface PaginatedResponse<T> {
 export type ApiErrorCode =
   | 'MISSING_API_TOKEN'
   | 'UNAUTHORIZED'
+  | 'INVALID_CREDENTIALS'
+  | 'EMAIL_EXISTS'
   | 'NOT_FOUND'
+  | 'PROFILE_NOT_FOUND'
+  | 'LAST_PROFILE'
   | 'RATE_LIMITED'
   | 'INVALID_INPUT'
+  | 'INVALID_MEDIA_KEY'
+  | 'INVALID_QUERY'
+  | 'CONFLICT'
   | 'UPSTREAM_ERROR'
   | 'NETWORK_ERROR';
 

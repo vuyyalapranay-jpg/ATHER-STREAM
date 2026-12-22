@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiStatusBanner } from '../components/ApiStatusBanner';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingState } from '../components/LoadingState';
@@ -53,6 +53,7 @@ export function SearchPage({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<ApiErrorPayload | null>(null);
   const [retryToken, setRetryToken] = useState(0);
+  const lastRecordedQueryRef = useRef('');
 
   // Debounce keystrokes (350ms) to avoid unnecessary TMDB API calls
   useEffect(() => {
@@ -64,6 +65,7 @@ export function SearchPage({
 
   useEffect(() => {
     if (!debouncedQuery) {
+      lastRecordedQueryRef.current = '';
       setResponse(null);
       setError(null);
       setLoading(false);
@@ -78,7 +80,10 @@ export function SearchPage({
       .search({ query: debouncedQuery, scope, page: 1, language: languageCode }, controller.signal)
       .then((res) => {
         setResponse(res);
-        onRecordRecent(debouncedQuery);
+        if (lastRecordedQueryRef.current !== debouncedQuery) {
+          lastRecordedQueryRef.current = debouncedQuery;
+          onRecordRecent(debouncedQuery);
+        }
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -158,8 +163,12 @@ export function SearchPage({
           value={query}
           onChange={onChangeQuery}
           onSubmit={(val) => {
-            setDebouncedQuery(val.trim());
-            onRecordRecent(val.trim());
+            const trimmed = val.trim();
+            setDebouncedQuery(trimmed);
+            if (trimmed && lastRecordedQueryRef.current !== trimmed) {
+              lastRecordedQueryRef.current = trimmed;
+              onRecordRecent(trimmed);
+            }
           }}
           placeholder="Search movies, series, anime, actors, or directors"
           autoFocus

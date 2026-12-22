@@ -128,11 +128,28 @@ async function fetchApi<T>(
     return body as T;
   };
 
-  if (method !== 'GET' || options?.skipCache || options?.signal) {
+  if (method !== 'GET' || options?.skipCache) {
     return doFetch();
   }
 
-  return clientCache.getOrFetch(requestUrl, options?.ttlMs ?? 120_000, doFetch);
+  const ttlMs = options?.ttlMs ?? 120_000;
+  if (options?.signal) {
+    if (options.signal.aborted) {
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+    const cached = clientCache.get<T>(requestUrl);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const result = await doFetch();
+    if (options.signal.aborted) {
+      throw new DOMException('The operation was aborted.', 'AbortError');
+    }
+    clientCache.set(requestUrl, result, ttlMs);
+    return result;
+  }
+
+  return clientCache.getOrFetch(requestUrl, ttlMs, doFetch);
 }
 
 function normalizeWatchlistEntry(raw: unknown): WatchlistEntry | null {
@@ -216,8 +233,16 @@ export const aetherApi = {
     return fetchApi<HealthResponse>('/api/v1/health', undefined, { skipCache: true });
   },
 
-  getConfig(): Promise<{ configured: boolean; imageConfig: TmdbImageConfig }> {
-    return fetchApi('/api/v1/config', undefined, { ttlMs: CACHE_TTLS.config });
+  async getConfig(): Promise<{ configured: boolean; imageConfig: TmdbImageConfig }> {
+    const raw = await fetchApi<{
+      configured?: boolean;
+      tmdbConfigured?: boolean;
+      imageConfig: TmdbImageConfig;
+    }>('/api/v1/config', undefined, { ttlMs: CACHE_TTLS.config });
+    return {
+      configured: Boolean(raw.configured ?? raw.tmdbConfigured),
+      imageConfig: raw.imageConfig,
+    };
   },
 
   getGenres(language: string): Promise<{ movie: GenreRecord[]; tv: GenreRecord[] }> {
@@ -412,7 +437,14 @@ export const aetherApi = {
     region?: string;
     language?: string;
     includeAdult?: boolean;
-  }): Promise<{ profile?: UserProfile; region?: string; language?: string }> {
+  }): Promise<{
+    profile?: UserProfile;
+    profileId?: string;
+    region: string;
+    language: string;
+    includeAdult?: boolean;
+    isKids?: boolean;
+  }> {
     return fetchApi('/api/v1/preferences', undefined, {
       method: 'PATCH',
       body: input,
@@ -442,6 +474,12 @@ export const aetherApi = {
 
   removeFromWatchlist(key: string): Promise<{ ok: boolean }> {
     return fetchApi(`/api/v1/watchlist/${encodeURIComponent(key)}`, undefined, {
+      method: 'DELETE',
+    });
+  },
+
+  clearWatchlist(): Promise<{ ok: boolean }> {
+    return fetchApi('/api/v1/watchlist', undefined, {
       method: 'DELETE',
     });
   },

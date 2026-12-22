@@ -340,14 +340,13 @@ export default function App() {
   );
 
   const handleClearWatchlist = useCallback(() => {
-    const previous = watchlist;
     setWatchlist([]);
     if (authUser) {
-      void Promise.allSettled(
-        previous.map((entry) => aetherApi.removeFromWatchlist(entry.key)),
-      ).catch(() => {});
+      void aetherApi.clearWatchlist().catch(() => {
+        void aetherApi.getWatchlist().then(setWatchlist).catch(() => {});
+      });
     }
-  }, [authUser, watchlist]);
+  }, [authUser]);
 
   const handleRecordRecent = useCallback(
     (value: string) => {
@@ -438,6 +437,40 @@ export default function App() {
       await syncRegisteredProfileData(session);
     },
     [regionCode, languageCode, syncRegisteredProfileData],
+  );
+
+  const handleUpdateProfile = useCallback(
+    async (
+      profileId: string,
+      input: { name?: string; isKids?: boolean; includeAdult?: boolean },
+    ) => {
+      await aetherApi.updateProfile(profileId, input);
+      aetherApi.clearCache();
+      const session = await aetherApi.getMe();
+      await syncRegisteredProfileData(session);
+    },
+    [syncRegisteredProfileData],
+  );
+
+  const handleDeleteProfile = useCallback(
+    async (profileId: string) => {
+      await aetherApi.deleteProfile(profileId);
+      aetherApi.clearCache();
+      const session = await aetherApi.getMe();
+      await syncRegisteredProfileData(session);
+    },
+    [syncRegisteredProfileData],
+  );
+
+  const handleToggleIncludeAdult = useCallback(
+    async (includeAdult: boolean) => {
+      if (!authUser || !activeProfileId) return;
+      await aetherApi.updatePreferences({ includeAdult });
+      aetherApi.clearCache();
+      const session = await aetherApi.getMe();
+      await syncRegisteredProfileData(session);
+    },
+    [authUser, activeProfileId, syncRegisteredProfileData],
   );
 
   const renderPage = () => {
@@ -558,6 +591,9 @@ export default function App() {
             onSignOut={handleSignOut}
             onSwitchProfile={handleSwitchProfile}
             onCreateProfile={handleCreateProfile}
+            onUpdateProfile={handleUpdateProfile}
+            onDeleteProfile={handleDeleteProfile}
+            onToggleIncludeAdult={handleToggleIncludeAdult}
           />
         );
     }
