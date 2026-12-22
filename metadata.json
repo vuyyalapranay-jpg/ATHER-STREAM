@@ -1,0 +1,6 @@
+{
+  "name": "AetherStream",
+  "description": "A futuristic liquid glass streaming platform for movies, TV shows, cartoons, and anime with live visual customization, built-in playback, and persistent watchlist management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
