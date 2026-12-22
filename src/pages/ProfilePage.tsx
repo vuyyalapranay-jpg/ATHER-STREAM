@@ -183,36 +183,7 @@ export function ProfilePage({
           <section className="border border-[#F2F0EA]/10 bg-[#111318] p-6 sm:p-8">
             {!user ? (
               <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-                {user && activeProfile && !activeProfile.isKids && (
-              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-3.5">
-                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
-                  <div>
-                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
-                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
-                      Include mature-rated TMDB search and discovery results for{' '}
-                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={Boolean(activeProfile.includeAdult)}
-                  disabled={profileActionBusy}
-                  onClick={() => void handleAdultToggle()}
-                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
-                    activeProfile.includeAdult
-                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
-                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
-                  }`}
-                >
-                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
-                </button>
-              </div>
-            )}
-
-            <div className="flex items-start gap-3.5">
                   <Users className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
                   <div>
                     <h2 className="text-[15px] font-medium text-[#F2F0EA]">
@@ -244,36 +215,7 @@ export function ProfilePage({
             ) : (
               <div className="space-y-6">
                 <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
-                  {user && activeProfile && !activeProfile.isKids && (
-              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3.5">
-                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
-                  <div>
-                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
-                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
-                      Include mature-rated TMDB search and discovery results for{' '}
-                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={Boolean(activeProfile.includeAdult)}
-                  disabled={profileActionBusy}
-                  onClick={() => void handleAdultToggle()}
-                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
-                    activeProfile.includeAdult
-                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
-                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
-                  }`}
-                >
-                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
-                </button>
-              </div>
-            )}
-
-            <div className="flex items-start gap-3.5">
+                  <div className="flex items-start gap-3.5">
                     <UserCheck
                       className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]"
                       strokeWidth={1.5}
@@ -476,36 +418,7 @@ export function ProfilePage({
           {/* Preferences & Server Status */}
           <section className="space-y-7 border border-[#F2F0EA]/10 bg-[#111318] p-6 sm:p-8">
             <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-start">
-              {user && activeProfile && !activeProfile.isKids && (
-              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3.5">
-                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
-                  <div>
-                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
-                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
-                      Include mature-rated TMDB search and discovery results for{' '}
-                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={Boolean(activeProfile.includeAdult)}
-                  disabled={profileActionBusy}
-                  onClick={() => void handleAdultToggle()}
-                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
-                    activeProfile.includeAdult
-                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
-                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
-                  }`}
-                >
-                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
-                </button>
-              </div>
-            )}
-
-            <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3.5">
                 <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
                 <div>
                   <h2 className="text-[15px] font-medium text-[#F2F0EA]">Streaming Region</h2>
@@ -529,36 +442,7 @@ export function ProfilePage({
             </div>
 
             <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-start">
-              {user && activeProfile && !activeProfile.isKids && (
-              <div className="flex flex-col justify-between gap-4 border-b border-[#F2F0EA]/10 pb-6 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3.5">
-                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
-                  <div>
-                    <h2 className="text-[15px] font-medium text-[#F2F0EA]">Adult Content</h2>
-                    <p className="mt-1 text-[13px] leading-[1.55] text-[#A1A2A6]">
-                      Include mature-rated TMDB search and discovery results for{' '}
-                      <span className="text-[#F2F0EA]">{activeProfile.name}</span>.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={Boolean(activeProfile.includeAdult)}
-                  disabled={profileActionBusy}
-                  onClick={() => void handleAdultToggle()}
-                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-[2px] border px-4 text-[11px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
-                    activeProfile.includeAdult
-                      ? 'border-[#C5A36A] bg-[#C5A36A]/15 text-[#C5A36A]'
-                      : 'border-[#F2F0EA]/18 bg-[#191B21] text-[#A1A2A6] hover:border-[#F2F0EA]/35 hover:text-[#F2F0EA]'
-                  }`}
-                >
-                  {activeProfile.includeAdult ? 'Included' : 'Filtered'}
-                </button>
-              </div>
-            )}
-
-            <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3.5">
                 <Languages className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A36A]" strokeWidth={1.5} />
                 <div>
                   <h2 className="text-[15px] font-medium text-[#F2F0EA]">Metadata Language</h2>

@@ -136,6 +136,20 @@ export interface NormalizedPerson {
   knownForTitles: string[];
 }
 
+export interface PersonDetail {
+  id: number;
+  name: string;
+  biography: string;
+  birthday: string | null;
+  deathday: string | null;
+  placeOfBirth: string | null;
+  knownForDepartment: string;
+  profilePath: string | null;
+  profileUrl: string | null;
+  popularity: number;
+  credits: CatalogCardItem[];
+}
+
 /** Unified display card retaining strict mediaType + id discrimination */
 export interface CatalogCardItem {
   key: string; // e.g. "movie:693134" or "tv:100088"

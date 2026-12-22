@@ -3,6 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
 import { Navigation } from './components/Navigation';
+import { PersonDetailModal } from './components/PersonDetailModal';
 import { TitleDetailModal, type DetailTab } from './components/TitleDetailModal';
 import { aetherApi, ApiClientError } from './services/api';
 import { DEFAULT_IMAGE_CONFIG } from './services/tmdb/config';
@@ -101,6 +102,7 @@ export default function App() {
     initialUrlState.detailTarget,
   );
   const [detailTab, setDetailTab] = useState<DetailTab>('overview');
+  const [selectedPersonId, setSelectedPersonId] = useState<number | null>(null);
 
   const activeProfile = useMemo(
     () => profiles.find((p) => p.id === activeProfileId) ?? null,
@@ -554,6 +556,7 @@ export default function App() {
             imageConfig={imageConfig}
             watchlistKeys={watchlistKeys}
             onExploreDetails={handleExploreDetails}
+            onSelectPerson={setSelectedPersonId}
             onToggleWatchlist={handleToggleWatchlist}
           />
         );
@@ -638,6 +641,19 @@ export default function App() {
           onToggleWatchlist={handleToggleWatchlist}
           onSelectRelated={handleExploreDetails}
           onClose={() => setDetailTarget(null)}
+        />
+
+        <PersonDetailModal
+          personId={selectedPersonId}
+          languageCode={languageCode}
+          imageConfig={imageConfig}
+          watchlistKeys={watchlistKeys}
+          onToggleWatchlist={handleToggleWatchlist}
+          onSelectCredit={(item) => {
+            setSelectedPersonId(null);
+            handleExploreDetails(item);
+          }}
+          onClose={() => setSelectedPersonId(null)}
         />
 
         <AuthModal

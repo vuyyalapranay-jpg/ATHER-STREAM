@@ -24,6 +24,7 @@ interface SearchPageProps {
   imageConfig?: TmdbImageConfig | null;
   watchlistKeys: Set<string>;
   onExploreDetails: (item: CatalogCardItem) => void;
+  onSelectPerson?: (personId: number) => void;
   onToggleWatchlist: (item: CatalogCardItem) => void;
 }
 
@@ -44,6 +45,7 @@ export function SearchPage({
   imageConfig,
   watchlistKeys,
   onExploreDetails,
+  onSelectPerson,
   onToggleWatchlist,
 }: SearchPageProps) {
   const [scope, setScope] = useState<SearchScope>('all');
@@ -278,7 +280,12 @@ export function SearchPage({
               </h2>
               <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
                 {response.people.map((person) => (
-                  <PersonCard key={person.id} person={person} imageConfig={imageConfig} />
+                  <PersonCard
+                    key={person.id}
+                    person={person}
+                    imageConfig={imageConfig}
+                    onSelect={onSelectPerson}
+                  />
                 ))}
               </div>
             </section>

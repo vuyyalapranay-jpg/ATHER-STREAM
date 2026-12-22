@@ -282,3 +282,50 @@ test('GET requests with AbortSignal use TtlRequestCache and respect signal.abort
     aetherApi.clearCache();
   }
 });
+
+test('getPersonDetail calls GET /api/v1/person/:id with credentials: include and returns PersonDetail', async () => {
+  const calls: Array<{ url: string; method: string; credentials?: RequestCredentials }> = [];
+  const originalFetch = globalThis.fetch;
+  const mockPerson = {
+    id: 287,
+    name: 'Brad Pitt',
+    biography: 'An American actor and film producer.',
+    birthday: '1963-12-18',
+    deathday: null,
+    placeOfBirth: 'Shawnee, Oklahoma, USA',
+    knownForDepartment: 'Acting',
+    profilePath: '/cckcYc2v0yh1tc9QjRelptcOBko.jpg',
+    profileUrl: 'https://image.tmdb.org/t/p/w185/cckcYc2v0yh1tc9QjRelptcOBko.jpg',
+    popularity: 45.2,
+    credits: [],
+  };
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({
+      url: String(input),
+      method: init?.method ?? 'GET',
+      credentials: init?.credentials,
+    });
+    return new Response(JSON.stringify(mockPerson), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    aetherApi.clearCache();
+    const personWithLang = await aetherApi.getPersonDetail(287, 'en-US');
+    assert.deepEqual(personWithLang, mockPerson);
+    assert.equal(calls[0].url, '/api/v1/person/287?language=en-US');
+    assert.equal(calls[0].method, 'GET');
+    assert.equal(calls[0].credentials, 'include');
+
+    const personNoLang = await aetherApi.getPersonDetail(287);
+    assert.deepEqual(personNoLang, mockPerson);
+    assert.equal(calls[1].url, '/api/v1/person/287');
+    assert.equal(calls[1].credentials, 'include');
+  } finally {
+    globalThis.fetch = originalFetch;
+    aetherApi.clearCache();
+  }
+});

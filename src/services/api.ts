@@ -7,6 +7,7 @@ import type {
   HomeFeedPayload,
   MovieDetail,
   PaginatedResponse,
+  PersonDetail,
   RecentlyViewedEntry,
   SearchResponse,
   SearchScope,
@@ -324,6 +325,14 @@ export const aetherApi = {
     return fetchApi(
       `/api/v1/tv/${id}`,
       { region, language },
+      { ttlMs: CACHE_TTLS.detail },
+    );
+  },
+
+  getPersonDetail(id: number, language?: string): Promise<PersonDetail> {
+    return fetchApi(
+      `/api/v1/person/${id}`,
+      language ? { language } : undefined,
       { ttlMs: CACHE_TTLS.detail },
     );
   },
