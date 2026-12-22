@@ -135,6 +135,64 @@ async function fetchApi<T>(
   return clientCache.getOrFetch(requestUrl, options?.ttlMs ?? 120_000, doFetch);
 }
 
+function normalizeWatchlistEntry(raw: unknown): WatchlistEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const record = raw as Record<string, unknown>;
+  const snapshot = record.snapshot as CatalogCardItem | undefined;
+  if (!snapshot || typeof snapshot !== 'object') return null;
+
+  const mediaType =
+    (record.mediaType as WatchlistEntry['mediaType'] | undefined) ?? snapshot.mediaType;
+  const id =
+    typeof record.mediaId === 'number'
+      ? record.mediaId
+      : typeof record.id === 'number'
+        ? record.id
+        : snapshot.id;
+  const key =
+    typeof record.key === 'string' && record.key
+      ? record.key
+      : typeof record.mediaKey === 'string' && record.mediaKey
+        ? record.mediaKey
+        : snapshot.key || `${mediaType}:${id}`;
+  const addedAt =
+    typeof record.addedAt === 'string' && record.addedAt
+      ? record.addedAt
+      : new Date().toISOString();
+
+  return { key, id, mediaType, addedAt, snapshot };
+}
+
+function normalizeRecentlyViewedEntry(raw: unknown): RecentlyViewedEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const record = raw as Record<string, unknown>;
+  const snapshot = record.snapshot as CatalogCardItem | undefined;
+  if (!snapshot || typeof snapshot !== 'object') return null;
+
+  const mediaType =
+    (record.mediaType as RecentlyViewedEntry['mediaType'] | undefined) ?? snapshot.mediaType;
+  const id =
+    typeof record.mediaId === 'number'
+      ? record.mediaId
+      : typeof record.id === 'number'
+        ? record.id
+        : snapshot.id;
+  const key =
+    typeof record.key === 'string' && record.key
+      ? record.key
+      : typeof record.mediaKey === 'string' && record.mediaKey
+        ? record.mediaKey
+        : snapshot.key || `${mediaType}:${id}`;
+  const viewedAt =
+    typeof record.viewedAt === 'string' && record.viewedAt
+      ? record.viewedAt
+      : new Date().toISOString();
+  const progressPercent =
+    typeof record.progressPercent === 'number' ? record.progressPercent : undefined;
+
+  return { key, id, mediaType, viewedAt, progressPercent, snapshot };
+}
+
 function normalizeCollectionPayload<T>(
   raw: unknown,
   keys: string[],
@@ -365,7 +423,9 @@ export const aetherApi = {
 
   async getWatchlist(): Promise<WatchlistEntry[]> {
     const raw = await fetchApi<unknown>('/api/v1/watchlist', undefined, { skipCache: true });
-    return normalizeCollectionPayload<WatchlistEntry>(raw, ['items', 'watchlist', 'results']);
+    return normalizeCollectionPayload<unknown>(raw, ['items', 'watchlist', 'results'])
+      .map(normalizeWatchlistEntry)
+      .filter((entry): entry is WatchlistEntry => entry !== null);
   },
 
   addToWatchlist(item: CatalogCardItem): Promise<{ item?: WatchlistEntry }> {
@@ -388,7 +448,9 @@ export const aetherApi = {
 
   async getRecentlyViewed(): Promise<RecentlyViewedEntry[]> {
     const raw = await fetchApi<unknown>('/api/v1/recently-viewed', undefined, { skipCache: true });
-    return normalizeCollectionPayload<RecentlyViewedEntry>(raw, ['items', 'recentlyViewed', 'results']);
+    return normalizeCollectionPayload<unknown>(raw, ['items', 'recentlyViewed', 'results'])
+      .map(normalizeRecentlyViewedEntry)
+      .filter((entry): entry is RecentlyViewedEntry => entry !== null);
   },
 
   recordRecentlyViewed(

@@ -93,3 +93,80 @@ test('parseUrlHash and buildUrlHash round-trip activePage and detailTarget safel
     '#/search?detail=movie:693134',
   );
 });
+
+test('getWatchlist and getRecentlyViewed normalize StreamVerse mediaKey/mediaId to key/id', async () => {
+  const originalFetch = globalThis.fetch;
+  const sampleSnapshot = {
+    key: 'movie:550',
+    id: 550,
+    mediaType: 'movie' as const,
+    title: 'Fight Club',
+    originalTitle: 'Fight Club',
+    overview: 'An insomniac office worker...',
+    posterPath: '/pB8BM7pdSp6B6Ih7QZ4DrQ3PmJK.jpg',
+    backdropPath: null,
+    date: '1999-10-15',
+    year: '1999',
+    genreIds: [18],
+    voteAverage: 8.4,
+    voteCount: 28000,
+    originalLanguage: 'en',
+    popularity: 60,
+    isAnime: false,
+  };
+
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith('/api/v1/watchlist')) {
+      return new Response(
+        JSON.stringify({
+          items: [
+            {
+              id: 'db-uuid-1',
+              profileId: 'prof-1',
+              mediaKey: 'movie:550',
+              mediaId: 550,
+              mediaType: 'movie',
+              snapshot: sampleSnapshot,
+              addedAt: '2026-12-22T00:00:00.000Z',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        items: [
+          {
+            id: 'db-uuid-2',
+            profileId: 'prof-1',
+            mediaKey: 'movie:550',
+            mediaId: 550,
+            mediaType: 'movie',
+            snapshot: sampleSnapshot,
+            progressPercent: 42,
+            viewedAt: '2026-12-22T01:00:00.000Z',
+          },
+        ],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const wl = await aetherApi.getWatchlist();
+    assert.equal(wl.length, 1);
+    assert.equal(wl[0].key, 'movie:550');
+    assert.equal(wl[0].id, 550);
+    assert.equal(wl[0].mediaType, 'movie');
+
+    const rv = await aetherApi.getRecentlyViewed();
+    assert.equal(rv.length, 1);
+    assert.equal(rv[0].key, 'movie:550');
+    assert.equal(rv[0].id, 550);
+    assert.equal(rv[0].progressPercent, 42);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
